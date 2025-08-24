@@ -43,11 +43,11 @@ public class AviationProvider implements AirportProvider {
         if (hit != null) return Mono.just(hit);
 
         Mono<Map<String, List<Airport>>> fetch = webClient.get()
-            .uri(baseUrl + "/airports?apt=" + String.join(",", icaos))
+            .uri(baseUrl + "/airports?apt=" + key)
             .retrieve()
             .bodyToMono(new ParameterizedTypeReference<Map<String, List<AviationAirportDetail>>>() {})
             .map(AviationResponseMapper::toDomain)
-            .doOnSuccess(response -> aviationCache.put(key, response));
+            .doOnNext(response -> aviationCache.put(key, response));
 
         return fetch
             .transformDeferred(TimeLimiterOperator.of(aviationTimeLimiter))
@@ -62,6 +62,6 @@ public class AviationProvider implements AirportProvider {
     }
     
     private String cacheKey(Set<String> icaos) {
-        return icaos.stream().map(String::toUpperCase).sorted().collect(Collectors.joining(","));
+        return icaos.stream().map(String::toUpperCase).distinct().sorted().collect(Collectors.joining(","));
     }
 }
