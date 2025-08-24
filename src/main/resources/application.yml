@@ -14,7 +14,7 @@ management:
     web:
       base-path: /actuator
       exposure:
-        include: health,info,metrics,prometheus
+        include: health,info,metrics
   endpoint:
     health:
       probes.enabled: true
@@ -29,19 +29,17 @@ resilience4j:
         minimumNumberOfCalls: 20
         failureRateThreshold: 50
         permittedNumberOfCallsInHalfOpenState: 10
-        waitDurationInOpenState: 10s
-        recordExceptions:
-          - org.springframework.web.reactive.function.client.WebClientRequestException
-          - org.springframework.web.reactive.function.client.WebClientResponseException
+        waitDurationInOpenState: 5s
+        ignoreExceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException$BadRequest
+          - org.springframework.web.reactive.function.client.WebClientResponseException$NotFound
   retry:
     instances:
       aviation:
-        maxRetryAttempts: 2
+        maxAttempts: 3
         waitDuration: 200ms
-        retryExceptions:
-          - java.util.concurrent.TimeoutException
-          - org.springframework.web.reactive.function.client.WebClientRequestException
         ignoreExceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException$BadRequest
           - org.springframework.web.reactive.function.client.WebClientResponseException$NotFound
   timelimiter:
     instances:

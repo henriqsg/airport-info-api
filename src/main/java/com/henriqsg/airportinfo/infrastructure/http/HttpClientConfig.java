@@ -19,8 +19,8 @@ public class HttpClientConfig {
   public HttpClient httpClient() {
     return HttpClient.create()
         .compress(true)
-        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5_000)
-        .responseTimeout(Duration.ofSeconds(5));
+        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1_000)
+        .responseTimeout(Duration.ofMillis(1_900));
   }
 
   @Bean
@@ -28,7 +28,7 @@ public class HttpClientConfig {
     return WebClient.builder()
         .clientConnector(new ReactorClientHttpConnector(http))
         .defaultHeader(HttpHeaders.USER_AGENT, "airport-info-api/1.0")
-        .codecs(c -> c.defaultCodecs().maxInMemorySize(256 * 1024))
+        .codecs(c -> c.defaultCodecs().maxInMemorySize(512 * 1024))
         .build();
   }
 }

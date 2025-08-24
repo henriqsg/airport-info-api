@@ -1,4 +1,4 @@
-package com.henriqsg.airportinfo.applcation.port.in;
+package com.henriqsg.airportinfo.domain.port.in;
 
 import java.util.List;
 import java.util.Map;

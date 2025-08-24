@@ -6,8 +6,8 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
-import com.henriqsg.airportinfo.applcation.port.in.AirportQueryService;
 import com.henriqsg.airportinfo.domain.model.Airport;
+import com.henriqsg.airportinfo.domain.port.in.AirportQueryService;
 import com.henriqsg.airportinfo.domain.port.out.AirportProvider;
 
 import lombok.RequiredArgsConstructor;
