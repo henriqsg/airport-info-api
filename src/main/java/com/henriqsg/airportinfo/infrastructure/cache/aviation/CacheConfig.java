@@ -22,11 +22,11 @@ public class CacheConfig {
   private int cacheMaxSize;
 
   @Bean
-  public Cache<String, Map<String, List<Airport>>> airportsCache() {
-    return Caffeine.newBuilder()
-        .maximumSize(cacheMaxSize)
-        .expireAfterWrite(Duration.ofMinutes(cacheTtl))
-        .recordStats()  
-        .build();
+  public Cache<String, Map<String, List<Airport>>> aviationCache() {
+      return Caffeine.newBuilder()
+          .maximumSize(cacheMaxSize)
+          .expireAfterWrite(Duration.ofMinutes(cacheTtl))
+          .recordStats()  
+          .build();
   }
 }

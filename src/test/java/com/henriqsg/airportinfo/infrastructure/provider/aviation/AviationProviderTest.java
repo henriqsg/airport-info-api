@@ -1,7 +1,7 @@
 package com.henriqsg.airportinfo.infrastructure.provider.aviation;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
+
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -18,6 +18,9 @@ import org.springframework.web.reactive.function.client.WebClient;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.henriqsg.airportinfo.domain.model.Airport;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.timelimiter.TimeLimiter;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -26,15 +29,20 @@ class AviationProviderTest {
 
     @Mock
     private WebClient webClient;
-
     @Mock
     private Cache<String, Map<String, List<Airport>>> airportsCache;
+    @Mock
+    private CircuitBreaker aviationCb;
+    @Mock
+    private TimeLimiter aviationTimeLimiter;
+    @Mock
+    private Retry aviationRetry;
 
     private AviationProvider aviationProvider;
 
     @BeforeEach
     void setUp() {
-        aviationProvider = new AviationProvider(webClient, airportsCache);
+        aviationProvider = new AviationProvider(webClient, aviationTimeLimiter, aviationRetry, aviationCb, airportsCache);
         ReflectionTestUtils.setField(aviationProvider, "baseUrl", "https://api.aviation.com");
     }
 

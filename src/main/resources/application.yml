@@ -35,15 +35,16 @@ resilience4j:
         recordExceptions:
           - org.springframework.web.reactive.function.client.WebClientRequestException
           - org.springframework.web.reactive.function.client.WebClientResponseException
-          - java.io.IOException
   retry:
     instances:
       aviation:
         maxRetryAttempts: 2
         waitDuration: 200ms
         retryExceptions:
-          - java.io.IOException
+          - java.util.concurrent.TimeoutException
           - org.springframework.web.reactive.function.client.WebClientRequestException
+        ignoreExceptions:
+          - org.springframework.web.reactive.function.client.WebClientResponseException$NotFound
   timelimiter:
     instances:
       aviation:
