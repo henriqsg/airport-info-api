@@ -1,10 +1,9 @@
-package com.henriqsg.airportinfo.api;
+package com.henriqsg.airportinfo.api.dto;
 
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.henriqsg.airportinfo.api.dto.AirportDetailApiResponse;
 import com.henriqsg.airportinfo.domain.model.Airport;
 
 public class AirportDetailApiResponseMapper {

@@ -2,6 +2,7 @@ package com.henriqsg.airportinfo.api;
 
 import com.henriqsg.airportinfo.TestDataFactory;
 import com.henriqsg.airportinfo.api.dto.AirportDetailApiResponse;
+import com.henriqsg.airportinfo.api.dto.AirportDetailApiResponseMapper;
 import com.henriqsg.airportinfo.domain.model.Airport;
 import org.junit.jupiter.api.Test;
 
