@@ -2,6 +2,7 @@ package com.henriqsg.airportinfo.api;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,7 +26,7 @@ class AirportController {
   @GetMapping
     public Mono<Map<String, List<AirportDetailApiResponse>>> byIcaos(
         @RequestParam("icao")
-        List<@Pattern(regexp = "[A-Z]{4}") String> icaos) {
+        Set<@Pattern(regexp = "[A-Z]{3,4}") String> icaos) {
 
     return service.getAirportsByIcao(icaos)
                   .map(AirportDetailApiResponseMapper::toResponse);

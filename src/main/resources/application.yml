@@ -6,8 +6,6 @@ spring:
     name: airport-info-api
   webflux:
     base-path: /api/v1
-  jackson:
-    property-naming-strategy: SNAKE_CASE
 
 management:
   server:

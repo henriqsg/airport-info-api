@@ -1,21 +1,22 @@
 package com.henriqsg.airportinfo.infrastructure.provider.aviation;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import com.henriqsg.airportinfo.TestDataFactory;
 import com.henriqsg.airportinfo.domain.model.Airport;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -30,7 +31,7 @@ class AviationProviderTest {
     @Mock
     private WebClient webClient;
     @Mock
-    private Cache<String, Map<String, List<Airport>>> airportsCache;
+    private Cache<String, Map<String, List<Airport>>> aviationCache;
     @Mock
     private CircuitBreaker aviationCb;
     @Mock
@@ -42,117 +43,156 @@ class AviationProviderTest {
 
     @BeforeEach
     void setUp() {
-        aviationProvider = new AviationProvider(webClient, aviationTimeLimiter, aviationRetry, aviationCb, airportsCache);
-        ReflectionTestUtils.setField(aviationProvider, "baseUrl", "https://api.aviation.com");
+        aviationProvider = new AviationProvider(
+            webClient, 
+            aviationTimeLimiter, 
+            aviationRetry, 
+            aviationCb, 
+            aviationCache
+        );
     }
 
     @Test
-    void getAirportsByIcao_ShouldReturnCachedResult_WhenCacheHit() {
-        // Arrange
-        List<String> icaos = List.of("KJFK", "KLAX");
-        String cacheKey = "KJFK,KLAX";
-        Map<String, List<Airport>> cachedResult = Map.of(
-            "KJFK", List.of(createSampleAirport("KJFK")),
-            "KLAX", List.of(createSampleAirport("KLAX"))
+    void getAirportsByIcao_shouldReturnCachedResult_whenCacheHit() {
+        // Given
+        Set<String> icaos = Set.of("KCLT", "KAVL");
+        String cacheKey = "KAVL,KCLT";
+        Map<String, List<Airport>> cachedAirports = Map.of(
+            "KCLT", List.of(TestDataFactory.createAirport1()),
+            "KAVL", List.of(TestDataFactory.createAirport2())
         );
+        
+        when(aviationCache.getIfPresent(cacheKey)).thenReturn(cachedAirports);
 
-        when(airportsCache.getIfPresent(cacheKey)).thenReturn(cachedResult);
-
-        // Act
+        // When
         Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
 
-        // Assert
+        // Then
+        StepVerifier.create(result)
+            .expectNext(cachedAirports)
+            .verifyComplete();
+        
+        verify(aviationCache).getIfPresent(cacheKey);
+        verify(webClient, never()).get();
+    }
+
+    @Test
+    void getAirportsByIcao_shouldReturnEmptyMap_whenCacheHitEmpty() {
+        // Given
+        Set<String> icaos = Set.of("KCLT");
+        String cacheKey = "KCLT";
+        Map<String, List<Airport>> emptyResult = Map.of();
+        
+        when(aviationCache.getIfPresent(cacheKey)).thenReturn(emptyResult);
+
+        // When
+        Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
+
+        // Then
+        StepVerifier.create(result)
+            .expectNext(emptyResult)
+            .verifyComplete();
+        
+        verify(aviationCache).getIfPresent(cacheKey);
+        verify(webClient, never()).get();
+    }
+
+    @Test
+    void getAirportsByIcao_shouldVerifyCorrectCacheKeyGeneration() {
+        // Given
+        Set<String> icaos = Set.of("zccc", "AAAA", "mmmm", "BBBB");
+        String expectedCacheKey = "AAAA,BBBB,MMMM,ZCCC";
+        Map<String, List<Airport>> cachedResult = Map.of();
+        
+        when(aviationCache.getIfPresent(expectedCacheKey)).thenReturn(cachedResult);
+
+        // When
+        Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
+
+        // Then
         StepVerifier.create(result)
             .expectNext(cachedResult)
             .verifyComplete();
+        
+        verify(aviationCache).getIfPresent(expectedCacheKey);
     }
 
     @Test
-    void getAirportsByIcao_ShouldHandleEmptyIcaoList() {
-        // Arrange
-        List<String> icaos = List.of();
-        String cacheKey = "";
+    void getAirportsByIcao_shouldHandleEmptyIcaoList() {
+        // Given
+        Set<String> icaos = Set.of();
+        String expectedCacheKey = "";
+        Map<String, List<Airport>> cachedResult = Map.of();
+        
+        when(aviationCache.getIfPresent(expectedCacheKey)).thenReturn(cachedResult);
 
-        when(airportsCache.getIfPresent(cacheKey)).thenReturn(null);
-
-        // Act
+        // When
         Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
 
-        // Assert
-        // This will fail because WebClient is not mocked, but we can test the cache logic
+        // Then
         StepVerifier.create(result)
-            .expectError()
-            .verify();
+            .expectNext(cachedResult)
+            .verifyComplete();
+        
+        verify(aviationCache).getIfPresent(expectedCacheKey);
     }
 
     @Test
-    void getAirportsByIcao_ShouldHandleSingleIcao() {
-        // Arrange
-        List<String> icaos = List.of("KJFK");
-        String cacheKey = "KJFK";
+    void getAirportsByIcao_shouldHandleSingleIcao() {
+        // Given
+        Set<String> icaos = Set.of("KCLT");
+        String expectedCacheKey = "KCLT";
+        Map<String, List<Airport>> cachedResult = Map.of(
+            "KCLT", List.of(TestDataFactory.createTestAirport())
+        );
+        
+        when(aviationCache.getIfPresent(expectedCacheKey)).thenReturn(cachedResult);
 
-        when(airportsCache.getIfPresent(cacheKey)).thenReturn(null);
-
-        // Act
+        // When
         Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
 
-        // Assert
-        // This will fail because WebClient is not mocked, but we can test the cache logic
+        // Then
         StepVerifier.create(result)
-            .expectError()
-            .verify();
+            .expectNext(cachedResult)
+            .verifyComplete();
+        
+        verify(aviationCache).getIfPresent(expectedCacheKey);
     }
 
     @Test
-    void cacheKey_ShouldGenerateCorrectKey_ForMultipleIcaos() {
-        // Arrange
-        List<String> icaos = List.of("KLAX", "KJFK", "KORD");
+    void getAirportsByIcao_shouldHandleMixedCaseIcaos() {
+        // Given
+        Set<String> icaos = Set.of("kclt", "KAVL", "klax");
+        String expectedCacheKey = "KAVL,KCLT,KLAX";
+        Map<String, List<Airport>> cachedResult = Map.of();
+        
+        when(aviationCache.getIfPresent(expectedCacheKey)).thenReturn(cachedResult);
 
-        // Act
+        // When
         Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
 
-        // Assert
-        // We can't test the actual result without mocking WebClient, but we can verify the method exists
-        assertNotNull(result);
-    }
-
-    @Test
-    void cacheKey_ShouldHandleMixedCaseIcaos() {
-        // Arrange
-        List<String> icaos = List.of("kjfk", "KLAX", "Kord");
-
-        // Act
-        Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
-
-        // Assert
-        // We can't test the actual result without mocking WebClient, but we can verify the method exists
-        assertNotNull(result);
-    }
-
-    @Test
-    void shouldHandleNullCacheResponse() {
-        // Arrange
-        List<String> icaos = List.of("KJFK");
-        String cacheKey = "KJFK";
-
-        when(airportsCache.getIfPresent(cacheKey)).thenReturn(null);
-
-        // Act
-        Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
-
-        // Assert
-        // This will fail because WebClient is not mocked, but we can test the cache logic
+        // Then
         StepVerifier.create(result)
-            .expectError()
-            .verify();
+            .expectNext(cachedResult)
+            .verifyComplete();
+        
+        verify(aviationCache).getIfPresent(expectedCacheKey);
     }
 
-    private Airport createSampleAirport(String icao) {
-        return Airport.builder()
-            .icaoIdent(icao)
-            .facilityName("Sample Airport " + icao)
-            .city("Sample City")
-            .state("CA")
-            .build();
+    @Test
+    void getAirportsByIcao_shouldVerifyComponentsAreInjected() {
+        // Given & When & Then
+        assertThat(aviationProvider).isNotNull();
+        
+        // Test that calling the method doesn't throw NPE due to uninjected dependencies
+        Set<String> icaos = Set.of("KCLT");
+        when(aviationCache.getIfPresent(anyString())).thenReturn(Map.of());
+        
+        Mono<Map<String, List<Airport>>> result = aviationProvider.getAirportsByIcao(icaos);
+        
+        assertThat(result).isNotNull();
+        StepVerifier.create(result)
+            .expectNext(Map.of())
+            .verifyComplete();
     }
 }

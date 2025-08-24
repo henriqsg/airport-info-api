@@ -54,6 +54,7 @@ public class AviationResponseMapper {
             .controlTower(response.controlTower())
             .unicom(response.unicom())
             .ctaf(response.ctaf())
+            .effectiveDate(response.effectiveDate())
             .build();
     }
 }

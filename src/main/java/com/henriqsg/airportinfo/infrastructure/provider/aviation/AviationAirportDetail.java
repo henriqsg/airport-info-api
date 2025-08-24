@@ -1,7 +1,10 @@
 package com.henriqsg.airportinfo.infrastructure.provider.aviation;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record AviationAirportDetail(
     String siteNumber,
     String type,

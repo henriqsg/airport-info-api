@@ -2,6 +2,7 @@ package com.henriqsg.airportinfo.infrastructure.provider.aviation;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -36,7 +37,7 @@ public class AviationProvider implements AirportProvider {
     private String baseUrl;
 
     @Override
-    public Mono<Map<String, List<Airport>>> getAirportsByIcao(List<String> icaos) {
+    public Mono<Map<String, List<Airport>>> getAirportsByIcao(Set<String> icaos) {
         String key = cacheKey(icaos);
         Map<String, List<Airport>> hit = aviationCache.getIfPresent(key);
         if (hit != null) return Mono.just(hit);
@@ -60,7 +61,7 @@ public class AviationProvider implements AirportProvider {
         return (stale != null) ? Mono.just(stale) : Mono.error(ex);
     }
     
-    private String cacheKey(List<String> icaos) {
+    private String cacheKey(Set<String> icaos) {
         return icaos.stream().map(String::toUpperCase).sorted().collect(Collectors.joining(","));
     }
 }

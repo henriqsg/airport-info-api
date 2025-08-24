@@ -32,6 +32,7 @@ import reactor.test.StepVerifier;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
@@ -134,7 +135,7 @@ class AviationProviderIntegrationTest {
     String apt = "AVL,CLT";
     stubOkFor(apt);
 
-    List<String> icaos = List.of("AVL","CLT");
+    Set<String> icaos = Set.of("AVL","CLT");
     StepVerifier.create(provider.getAirportsByIcao(icaos))
         .assertNext(map -> {
           Assertions.assertTrue(map.containsKey("AVL"));
@@ -154,11 +155,11 @@ class AviationProviderIntegrationTest {
   @Test
   void cacheHit_skipsHttp_and_keyNormalizationWorks() {
     stubOkFor("AVL,CLT");
-    provider.getAirportsByIcao(List.of("AVL","CLT")).block();
+    provider.getAirportsByIcao(Set.of("AVL","CLT")).block();
 
     resetAllRequests(); // keep stubs, clear recorded requests
 
-    StepVerifier.create(provider.getAirportsByIcao(List.of("CLT", "AVL")))
+    StepVerifier.create(provider.getAirportsByIcao(Set.of("CLT", "AVL")))
         .expectNextCount(1)
         .verifyComplete();
 
@@ -170,7 +171,7 @@ class AviationProviderIntegrationTest {
       stubFor(get(urlPathEqualTo("/v1/airports"))
           .willReturn(serverError()));
 
-      List<String> icaos = List.of("AVL","CLT");
+      Set<String> icaos = Set.of("AVL","CLT");
       StepVerifier.create(provider.getAirportsByIcao(icaos))
           .expectError()
           .verify();
@@ -189,7 +190,7 @@ class AviationProviderIntegrationTest {
 
   @Test
   void timeLimiterAndRetries_timesOut_retriesAndpropagatesException() {
-    var icaos = List.of("AVL","CLT");
+    var icaos = Set.of("AVL","CLT");
 
     stubFor(get(urlPathEqualTo("/v1/airports"))
             .withQueryParam("apt", equalTo("AVL,CLT"))
