@@ -47,10 +47,6 @@ resilience4j:
     instances:
       aviation:
         timeoutDuration: 2s
-  bulkhead:
-    instances:
-      aviation:
-        maxConcurrentCalls: 200
 
 providers:
   aviation:

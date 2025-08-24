@@ -15,6 +15,7 @@ import com.henriqsg.airportinfo.applcation.service.DefaultAirportQueryService;
 
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 import org.springframework.validation.annotation.Validated;
 
@@ -22,6 +23,7 @@ import org.springframework.validation.annotation.Validated;
 @RequestMapping("/airports")
 @RequiredArgsConstructor
 @Validated
+@Slf4j
 class AirportController {
 
   private final DefaultAirportQueryService service;
@@ -31,7 +33,9 @@ class AirportController {
       @RequestParam("icao")
       Set<@Pattern(regexp = "[A-Z]{3,4}") String> icaos) {
 
-    return service.getAirportsByIcao(icaos)
+      log.info("Airport query request received for {} ICAO codes", icaos.size());
+
+      return service.getAirportsByIcao(icaos)
         .map(AirportDetailApiResponseMapper::toResponse);
 }
 }

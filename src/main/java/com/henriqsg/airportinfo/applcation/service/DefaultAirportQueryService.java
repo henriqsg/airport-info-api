@@ -11,17 +11,22 @@ import com.henriqsg.airportinfo.domain.model.Airport;
 import com.henriqsg.airportinfo.domain.port.out.AirportProvider;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DefaultAirportQueryService implements AirportQueryService {
 
     private final AirportProvider airportProvider;
 
     @Override
     public Mono<Map<String, List<Airport>>> getAirportsByIcao(Set<String> icaos) {
-        return airportProvider.getAirportsByIcao(icaos);
+        log.info("Processing airport query for ICAO codes: {}", icaos);
+        
+        return airportProvider.getAirportsByIcao(icaos)
+            .doOnNext(result -> log.debug("Query completed for {} airport groups", result.size()));
     }
     
 }

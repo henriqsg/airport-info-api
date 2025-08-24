@@ -21,10 +21,12 @@ import io.github.resilience4j.reactor.timelimiter.TimeLimiterOperator;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.timelimiter.TimeLimiter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class AviationProvider implements AirportProvider {
 
     private final WebClient webClient;
@@ -40,14 +42,23 @@ public class AviationProvider implements AirportProvider {
     public Mono<Map<String, List<Airport>>> getAirportsByIcao(Set<String> icaos) {
         String key = cacheKey(icaos);
         Map<String, List<Airport>> hit = aviationCache.getIfPresent(key);
-        if (hit != null) return Mono.just(hit);
+        
+        if (hit != null) {
+            log.debug("Cache hit for key: {}", key);
+            return Mono.just(hit);
+        }
+
+        log.debug("Cache miss for key: {}, fetching from external service", key);
 
         Mono<Map<String, List<Airport>>> fetch = webClient.get()
             .uri(baseUrl + "/airports?apt=" + key)
             .retrieve()
             .bodyToMono(new ParameterizedTypeReference<Map<String, List<AviationAirportDetail>>>() {})
             .map(AviationResponseMapper::toDomain)
-            .doOnNext(response -> aviationCache.put(key, response));
+            .doOnNext(response -> {
+                aviationCache.put(key, response);
+                log.info("Successfully retrieved {} airport groups from aviation API", response.size());
+            });
 
         return fetch
             .transformDeferred(TimeLimiterOperator.of(aviationTimeLimiter))
@@ -58,7 +69,14 @@ public class AviationProvider implements AirportProvider {
 
     private Mono<Map<String, List<Airport>>> getAirportsByIcaoFallback(String key, Throwable ex) {
         Map<String, List<Airport>> stale = aviationCache.getIfPresent(key);
-        return (stale != null) ? Mono.just(stale) : Mono.error(ex);
+        
+        if (stale != null) {
+            log.warn("Using stale cache data for key '{}' due to error: {}", key, ex.getMessage());
+            return Mono.just(stale);
+        }
+        
+        log.error("No fallback data available for key '{}', returning error", key);
+        return Mono.error(ex);
     }
     
     private String cacheKey(Set<String> icaos) {
