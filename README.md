@@ -22,7 +22,7 @@ A Spring Boot WebFlux microservice that provides airport information by ICAO cod
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/henriqsg/airport-info-api.git
 cd airport-info-api
 ```
 
