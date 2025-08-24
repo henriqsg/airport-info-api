@@ -1,0 +1,66 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: airport-info-api
+  webflux:
+    base-path: /api/v1
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+management:
+  server:
+    port: 9090
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes.enabled: true
+      show-details: when_authorized
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      aviation:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 50
+        minimumNumberOfCalls: 20
+        failureRateThreshold: 50
+        permittedNumberOfCallsInHalfOpenState: 10
+        waitDurationInOpenState: 10s
+        recordExceptions:
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+          - org.springframework.web.reactive.function.client.WebClientResponseException
+          - java.io.IOException
+  retry:
+    instances:
+      aviation:
+        maxRetryAttempts: 2
+        waitDuration: 200ms
+        retryExceptions:
+          - java.io.IOException
+          - org.springframework.web.reactive.function.client.WebClientRequestException
+  timelimiter:
+    instances:
+      aviation:
+        timeoutDuration: 2s
+  bulkhead:
+    instances:
+      aviation:
+        maxConcurrentCalls: 200
+
+providers:
+  aviation:
+    base-url: https://api.aviationapi.com/v1
+
+cache:
+  provider:
+    aviation:
+      cache:
+        ttl:
+          minutes: 10
+        max-size: 5000

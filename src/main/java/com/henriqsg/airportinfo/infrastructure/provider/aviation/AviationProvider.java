@@ -1,0 +1,58 @@
+package com.henriqsg.airportinfo.infrastructure.provider.aviation;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.henriqsg.airportinfo.domain.model.Airport;
+import com.henriqsg.airportinfo.domain.port.out.AirportProvider;
+
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
+
+@Component
+@RequiredArgsConstructor
+public class AviationProvider implements AirportProvider {
+
+    private final WebClient webClient;
+
+    @Qualifier("airportsCache")
+    private final Cache<String, Map<String, List<Airport>>> airportsCache;
+
+    @Value("${providers.aviation.base-url}")
+    private String baseUrl;
+
+    @Override
+    @CircuitBreaker(name = "aviation", fallbackMethod = "getAirportsByIcaoFallback")
+    public Mono<Map<String, List<Airport>>> getAirportsByIcao(List<String> icaos) {
+        String key = cacheKey(icaos);
+        Map<String, List<Airport>> hit = airportsCache.getIfPresent(key);
+        if (hit != null) return Mono.just(hit);
+
+        return webClient.get()
+            .uri(baseUrl + "/airports?apt=" + String.join(",", icaos))
+            .retrieve()
+            .bodyToMono(new ParameterizedTypeReference<Map<String, List<AviationAirportDetail>>>() {})
+            .map(AviationResponseMapper::toDomain)
+            .doOnSuccess(airports -> airportsCache.put(key, airports));
+    }
+
+    @SuppressWarnings("unused")
+    private Mono<Map<String, List<Airport>>> getAirportsByIcaoFallback(List<String> icaos, Throwable ex) {
+        String key = cacheKey(icaos);
+        Map<String, List<Airport>> stale = airportsCache.getIfPresent(key);
+        return (stale != null) ? Mono.just(stale) : Mono.error(ex);
+      }
+    
+      private String cacheKey(List<String> icaos) {
+        return icaos.stream().map(String::toUpperCase).sorted().collect(Collectors.joining(","));
+      }
+}
