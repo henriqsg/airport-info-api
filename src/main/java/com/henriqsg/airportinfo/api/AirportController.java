@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.henriqsg.airportinfo.api.dto.AirportDetailApiResponse;
 import com.henriqsg.airportinfo.api.dto.AirportDetailApiResponseMapper;
-import com.henriqsg.airportinfo.applcation.service.DefaultAirportQueryService;
+import com.henriqsg.airportinfo.application.service.DefaultAirportQueryService;
 
 import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
